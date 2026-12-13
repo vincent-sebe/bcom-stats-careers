@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BCom Statistics Careers + Quiz</title>
+<style>
+  body { font-family: Arial; background: #0f172a; color: white; margin: 0; padding: 20px; }
+  h1 { text-align: center; color: #22c55e; }
+  p.sub { text-align: center; color: #cbd5e1; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
+  button { padding: 10px 15px; border: none; border-radius: 20px; cursor: pointer; background: #1e293b; color: white; }
+  button.active { background: #22c55e; color: black; font-weight: bold; }
+  input { width: 100%; padding: 12px; border-radius: 10px; border: none; margin-bottom: 20px; font-size: 16px; box-sizing: border-box; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+  @media(min-width:700px){ .grid{ grid-template-columns: 1fr 1fr; } }
+  .card { background: #1e293b; padding: 18px; border-radius: 15px; }
+  .card h3 { margin: 0 0 5px; color: #22c55e; }
+  .tag { background: #334155; padding: 4px 10px; border-radius: 20px; font-size: 12px; display: inline-block; margin: 3px 2px; }
+  .salary { color: #facc15; font-weight: bold; margin: 10px 0; }
+  .btn { background: #22c55e; color: black; padding: 8px 12px; border-radius: 8px; display: inline-block; margin-top: 10px; cursor: pointer; font-weight: bold; }
+  #detail { background: white; color: black; padding: 20px; border-radius: 15px; margin-top: 20px; display: none; }
+  /* QUIZ */
+  .quiz-box { background: #22c55e; color: black; padding: 20px; border-radius: 15px; margin: 20px 0; text-align: center; }
+  .quiz-box h2 { margin: 0; }
+  .quiz-card { background: white; color: black; padding: 20px; border-radius: 15px; margin-top: 15px; display: none; }
+  .opt { display: block; width: 100%; background: #f1f5f9; color: black; padding: 12px; margin: 8px 0; border-radius: 10px; text-align: left; font-size: 16px; }
+  .opt:hover { background: #22c55e; }
+  .result { background: white; color: black; padding: 20px; border-radius: 15px; display: none; margin-top: 15px; }
+</style>
+</head>
+<body>
+
+<h1>🎓 BCom in Statistics - Career Explorer</h1>
+<p class="sub">Find what you can become with BCom Statistics in South Africa</p>
+
+<!-- QUIZ START -->
+<div class="quiz-box">
+  <h2>🤔 Not sure which career fits you?</h2>
+  <p>Answer 5 quick questions and we'll match you!</p>
+  <button onclick="startQuiz()" style="background:black;color:white;font-weight:bold;">Take the Quiz →</button>
+</div>
+
+<div class="quiz-card" id="quizCard">
+  <h3 id="qText"></h3>
+  <div id="options"></div>
+  <p id="qCount"></p>
+</div>
+
+<div class="result" id="quizResult"></div>
+<!-- QUIZ END -->
+
+<input id="search" placeholder="Search... e.g data, finance, risk" oninput="render()">
+
+<div class="filters">
+  <button class="active" onclick="setFilter('All',this)">All</button>
+  <button onclick="setFilter('Finance',this)">Finance</button>
+  <button onclick="setFilter('Data',this)">Data</button>
+  <button onclick="setFilter('Insurance',this)">Insurance / Risk</button>
+  <button onclick="setFilter('Tech',this)">Tech</button>
+</div>
+
+<div class="grid" id="grid"></div>
+<div id="detail"></div>
+
+<script>
+const careers = [
+  { title: "Data Analyst", category: "Data", salary: "R22k - R45k / month", desc: "Turn numbers into decisions for companies like banks, retailers and Telkom.", skills: ["Excel","SQL","Power BI","Python"], study: "BCom Stats + learn SQL & Power BI", companies: "Capitec, Shoprite, Discovery, FNB" },
+  { title: "Data Scientist", category: "Tech", salary: "R35k - R80k+ / month", desc: "Build models that predict what customers will do next.", skills: ["Python","Machine Learning","Statistics","SQL"], study: "BCom Stats + Honours in Stats / Data Science", companies: "Takealot, Naspers, Discovery, Banks" },
+  { title: "Financial Analyst", category: "Finance", salary: "R25k - R55k / month", desc: "Analyse company finances and advise where to invest money.", skills: ["Excel","Financial Modelling","Statistics"], study: "BCom Stats + CFA is a big bonus", companies: "Standard Bank, Nedbank, Investec, Allan Gray" },
+  { title: "Actuary", category: "Insurance", salary: "R40k - R100k+ / month (after exams)", desc: "Use stats to calculate risk for insurance and pensions. Highest paying BCom Stats career.", skills: ["Maths","Probability","R / Python","Actuarial Exams"], study: "BCom Stats + Actuarial Board Exams (ASSA)", companies: "Sanlam, Old Mutual, Liberty, Momentum" },
+  { title: "Risk Analyst", category: "Insurance", salary: "R25k - R50k / month", desc: "Help banks and insurers avoid losing money from bad loans or fraud.", skills: ["Risk Modelling","SQL","Excel"], study: "BCom Stats + FRM is a bonus", companies: "FNB, Absa, Standard Bank, SARS" },
+  { title: "Biostatistician", category: "Data", salary: "R28k - R55k / month", desc: "Use stats in health - clinical trials, HIV/TB research, hospitals.", skills: ["R","SAS","Clinical Trials"], study: "BCom Stats + Honours in Biostatistics", companies: "Wits Health, NICD, Medical Research Council" },
+  { title: "Market Research Analyst", category: "Finance", salary: "R18k - R35k / month", desc: "Study what South Africans buy and why, for brands.", skills: ["Surveys","SPSS","Excel","Storytelling"], study: "BCom Stats + learn survey design", companies: "Nielsen, Ipsos, Kantar" },
+  { title: "Business Intelligence Analyst", category: "Tech", salary: "R28k - R60k / month", desc: "Build dashboards that bosses use every day to make decisions.", skills: ["Power BI","Tableau","SQL","DAX"], study: "BCom Stats + Power BI Certificate", companies: "MTN, Vodacom, Woolworths, Sasol" }
+];
+
+// --- QUIZ LOGIC ---
+const questions = [
+  { q: "1. What do you enjoy most?", options: [
+    { text: "💰 Money, investing, business", score: "Financial Analyst" },
+    { text: "💻 Coding and building things", score: "Data Scientist" },
+    { text: "🧮 Hard maths and puzzles", score: "Actuary" },
+    { text: "🏥 Helping people / health", score: "Biostatistician" }
+  ]},
+  { q: "2. How much more studying do you want to do?", options: [
+    { text: "As little as possible, I want to work ASAP", score: "Data Analyst" },
+    { text: "Honours is fine", score: "Business Intelligence Analyst" },
+    { text: "I'm ready for MANY board exams", score: "Actuary" },
+    { text: "I want a masters / specialise", score: "Data Scientist" }
+  ]},
+  { q: "3. Pick your dream company:", options: [
+    { text: "Bank - FNB, Standard Bank", score: "Risk Analyst" },
+    { text: "Tech - Takealot, MTN", score: "Data Scientist" },
+    { text: "Insurance - Sanlam, Discovery", score: "Actuary" },
+    { text: "Retail - Shoprite, Woolworths", score: "Market Research Analyst" }
+  ]},
+  { q: "4. What skill sounds fun to you?", options: [
+    { text: "Making beautiful dashboards", score: "Business Intelligence Analyst" },
+    { text: "Predicting the future with AI", score: "Data Scientist" },
+    { text: "Calculating risk", score: "Risk Analyst" },
+    { text: "Understanding what people buy", score: "Market Research Analyst" }
+  ]},
+  { q: "5. What matters most in a job?", options: [
+    { text: "High salary", score: "Actuary" },
+    { text: "Work-life balance", score: "Data Analyst" },
+    { text: "Creativity", score: "Data Scientist" },
+    { text: "Helping society", score: "Biostatistician" }
+  ]}
+];
+
+let qIndex = 0;
+let scores = {};
+
+function startQuiz(){
+  qIndex = 0; scores = {};
+  document.getElementById('quizResult').style.display = 'none';
+  document.getElementById('quizCard').style.display = 'block';
+  showQuestion();
+}
+function showQuestion(){
+  const current = questions[qIndex];
+  document.getElementById('qText').innerText = current.q;
+  document.getElementById('qCount').innerText = `Question ${qIndex+1} of ${questions.length}`;
+  document.getElementById('options').innerHTML = current.options.map((o,i)=>`<button class="opt" onclick="answer('${o.score}')">${o.text}</button>`).join('');
+}
+function answer(career){
+  scores[career] = (scores[career]||0) + 1;
+  qIndex++;
+  if(qIndex < questions.length){ showQuestion(); } else { showResult(); }
+}
+function showResult(){
+  document.getElementById('quizCard').style.display = 'none';
+  let best = Object.keys(scores).reduce((a,b)=> scores[a] > scores[b] ? a : b);
+  let found = careers.find(c=>c.title===best) || careers[0];
+  document.getElementById('quizResult').style.display = 'block';
+  document.getElementById('quizResult').innerHTML = `
+    <h2>🎉 Your match: ${found.title}</h2>
+    <p><b>Salary:</b> ${found.salary}</p>
+    <p>${found.desc}</p>
+    <p><b>Study path:</b> ${found.study}</p>
+    <p><b>Where to work:</b> ${found.companies}</p>
+    <p><b>Skills:</b> ${found.skills.join(', ')}</p>
+    <button onclick="startQuiz()" style="background:#22c55e;">Try Again</button>
+  `;
+  window.scrollTo({top: 200, behavior: 'smooth'});
+}
+
+// --- CAREERS RENDER ---
+let currentFilter = "All";
+function setFilter(f, btn){
+  currentFilter = f;
+  document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+function render(){
+  const q = document.getElementById('search').value.toLowerCase();
+  const grid = document.getElementById('grid');
+  grid.innerHTML = "";
+  careers.filter(c => (currentFilter==="All" || c.category===currentFilter) && (c.title.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q)))
+  .forEach((c)=>{
+    grid.innerHTML += `
+      <div class="card">
+        <h3>${c.title}</h3>
+        <span class="tag">${c.category}</span>
+        <div class="salary">${c.salary}</div>
+        <p>${c.desc}</p>
+        <div>${c.skills.map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+        <div class="btn" onclick="showDetail(${careers.indexOf(c)})">Learn More →</div>
+      </div>`;
+  });
+}
+function showDetail(i){
+  const c = careers[i];
+  document.getElementById('detail').style.display = "block";
+  document.getElementById('detail').innerHTML = `
+    <h2>${c.title}</h2>
+    <p><b>Salary in SA:</b> ${c.salary}</p>
+    <p><b>What you do:</b> ${c.desc}</p>
+    <p><b>Skills to learn:</b> ${c.skills.join(', ')}</p>
+    <p><b>Study path:</b> ${c.study}</p>
+    <p><b>Where to work:</b> ${c.companies}</p>
+    <button onclick="document.getElementById('detail').style.display='none'">Close</button>
+  `;
+}
+render();
+</script>
+</body>
+</html>
